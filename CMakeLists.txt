@@ -7,7 +7,7 @@ project(JSBSim)
 
 set(PROJECT_VERSION_MAJOR "1")
 set(PROJECT_VERSION_MINOR "3")
-set(PROJECT_VERSION_PATCH "3.dev1")
+set(PROJECT_VERSION_PATCH "4.dev1")
 set(PROJECT_CONTACT_EMAIL "jsbsim-devel@lists.sourceforge.net")
 set(PROJECT_CONTACT_VENDOR "The JSBSim team")
 
@@ -26,7 +26,6 @@ function(get_tail INPUT_STRING OUTPUT_STRING SEPARATOR)
 endfunction()
 
 if(NOT SKBUILD)
-  find_package(PkgConfig)
   find_package(CxxTest)
 endif(NOT SKBUILD)
 
@@ -116,38 +115,21 @@ endif(BUILD_MATLAB_SFUNCTION)
 # Build the unit tests (needs CxxTest)                                         #
 ################################################################################
 
-if (CXXTEST_FOUND)
+if(CXXTEST_FOUND)
   enable_testing()
   add_subdirectory(tests/unit_tests)
-  list(APPEND LCOV_REMOVE_PATTERNS "'*/JSBSim.cpp'")
-  list(APPEND LCOV_REMOVE_PATTERNS "'*/GeographicLib/*'")
-  list(APPEND LCOV_REMOVE_PATTERNS "'*/simgear/*'")
-  list(APPEND LCOV_REMOVE_PATTERNS "'*/unit_tests/*'")
-  list(APPEND LCOV_REMOVE_PATTERNS "'*/models/atmosphere/MSIS/*'")
-  coverage_evaluate()
+  if(LCOV_FOUND)
+    list(APPEND LCOV_REMOVE_PATTERNS "'${PROJECT_SOURCE_DIR}/src/JSBSim.cpp'")
+    list(APPEND LCOV_REMOVE_PATTERNS "'${PROJECT_SOURCE_DIR}/src/GeographicLib/*'")
+    list(APPEND LCOV_REMOVE_PATTERNS "'${PROJECT_SOURCE_DIR}/src/simgear/*'")
+    list(APPEND LCOV_REMOVE_PATTERNS "'${PROJECT_SOURCE_DIR}/tests/unit_tests/*'")
+    coverage_evaluate()
+  endif(LCOV_FOUND)
 endif(CXXTEST_FOUND)
 
 ################################################################################
 # Packaging                                                                    #
 ################################################################################
-
-if (PkgConfig_FOUND)
-  if (NOT BUILD_SHARED_LIBS)
-    get_target_property(libJSBSim_LINK_LIBRARIES libJSBSim LINK_LIBRARIES)
-    foreach(_LIB ${libJSBSim_LINK_LIBRARIES})
-
-      # Ignore build-only entries ($<BUILD_INTERFACE:...> i.e. the object libraries)
-      if (_LIB MATCHES "^\\$<BUILD_INTERFACE")
-        continue()
-      endif()
-
-      set(JSBSIM_PKG_CONFIG_LINK_LIBRARIES "${JSBSIM_PKG_CONFIG_LINK_LIBRARIES} -l${_LIB}")
-
-    endforeach(_LIB)
-  endif(NOT BUILD_SHARED_LIBS)
-  configure_file(${CMAKE_CURRENT_SOURCE_DIR}/JSBSim.pc.in ${CMAKE_CURRENT_BINARY_DIR}/JSBSim.pc @ONLY)
-  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/JSBSim.pc DESTINATION lib${LIB_SUFFIX}/pkgconfig COMPONENT devel)
-endif()
 
 # Extract the host architecture for the package name
 if (UNIX)

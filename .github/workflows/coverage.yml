@@ -7,12 +7,16 @@ on:
     paths-ignore:
       - "**/*.md"
       - "joss_paper/**"
+      - "CITATION.cff"
       - "**/*.ipynb"
   pull_request:
     paths-ignore:
       - "**/*.md"
       - "joss_paper/**"
+      - "CITATION.cff"
       - "**/*.ipynb"
+
+permissions: {}
 
 jobs:
   Codecov:
@@ -26,10 +30,12 @@ jobs:
           sudo apt-get install cxxtest lcov
       - name: Checkout JSBSim
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Configure JSBSim
         run: |
           mkdir build && cd build
-          cmake -DENABLE_COVERAGE=ON -DBUILD_PYTHON_MODULE=OFF -DBUILD_DOCS=OFF ..
+          cmake -DENABLE_COVERAGE=ON -DBUILD_PYTHON_MODULE=OFF -DBUILD_DOCS=OFF -DGENINFO_EXTRA_FLAGS=--quiet -DLCOV_EXTRA_FLAGS=--quiet ..
       - name: Build JSBSim
         working-directory: build
         run: make --jobs=$(nproc)

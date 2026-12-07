@@ -1,5 +1,6 @@
 # Declare the tests to CTest so that they can be executed by 'make test'
 set(PYTHON_TESTS ResetOutputFiles
+                 TestOutputSocketName
                  TestICOverride
                  RunCheckCases
                  TestModelLoading
@@ -58,7 +59,8 @@ set(PYTHON_TESTS ResetOutputFiles
                  TestSensorRandomSeed
                  TestPQRdot
                  TestThrusterReset
-                 TestMassChangeOnGround)
+                 TestMassChangeOnGround
+                 TestBrushlessDCMotor)
 
 foreach(test ${PYTHON_TESTS})
   add_test(NAME ${test}

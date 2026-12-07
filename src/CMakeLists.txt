@@ -46,6 +46,7 @@ set(OBJECT_LIBS $<BUILD_INTERFACE:Atmosphere>
                 $<BUILD_INTERFACE:Math>
                 $<BUILD_INTERFACE:Misc>
                 $<BUILD_INTERFACE:Models>
+                $<BUILD_INTERFACE:MSIS>
                 $<BUILD_INTERFACE:Properties>
                 $<BUILD_INTERFACE:Propulsion>
                 $<BUILD_INTERFACE:Xml>)
@@ -121,11 +122,11 @@ endif()
 add_executable(JSBSim JSBSim.cpp)
 target_link_libraries(JSBSim libJSBSim)
 
-if(CXXTEST_FOUND)
+if(LCOV_FOUND)
   add_coverage(libJSBSim)
   # Add JSBSim to the coverage analysis to avoid linking errors
   add_coverage(JSBSim)
-endif(CXXTEST_FOUND)
+endif()
 
 if(MSVC AND BUILD_SHARED_LIBS)
   # Under Windows, during the linking process, executables must have a
@@ -159,7 +160,7 @@ if(NOT SKBUILD)
           NAMESPACE JSBSim::
           DESTINATION ${JSBSIM_CMAKE_INSTALL_DIR}
           COMPONENT devel)
-  configure_package_config_file(${PROJECT_SOURCE_DIR}/JSBSimConfig.cmake.in
+  configure_package_config_file(${CMAKE_CURRENT_SOURCE_DIR}/JSBSimConfig.cmake.in
                                 ${CMAKE_CURRENT_BINARY_DIR}/JSBSimConfig.cmake
                                 INSTALL_DESTINATION ${JSBSIM_CMAKE_INSTALL_DIR})
   write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/JSBSimConfigVersion.cmake
@@ -169,4 +170,31 @@ if(NOT SKBUILD)
                 ${CMAKE_CURRENT_BINARY_DIR}/JSBSimConfigVersion.cmake
           DESTINATION ${JSBSIM_CMAKE_INSTALL_DIR}
           COMPONENT devel)
+
+################################################################################
+# Build and install the pkg-config file                                        #
+################################################################################
+
+  find_package(PkgConfig)
+
+  if (PkgConfig_FOUND)
+    if (NOT BUILD_SHARED_LIBS)
+      get_target_property(libJSBSim_LINK_LIBRARIES libJSBSim LINK_LIBRARIES)
+
+      foreach(_LIB ${libJSBSim_LINK_LIBRARIES})
+        # Ignore build-only entries ($<BUILD_INTERFACE:...> i.e. the object libraries)
+        if (_LIB MATCHES "^\\$<BUILD_INTERFACE")
+          continue()
+        endif()
+
+        set(JSBSIM_PKG_CONFIG_LINK_LIBRARIES "${JSBSIM_PKG_CONFIG_LINK_LIBRARIES} -l${_LIB}")
+      endforeach(_LIB)
+    endif(NOT BUILD_SHARED_LIBS)
+
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/JSBSim.pc.in
+                    ${CMAKE_CURRENT_BINARY_DIR}/JSBSim.pc @ONLY)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/JSBSim.pc
+            DESTINATION lib${LIB_SUFFIX}/pkgconfig
+            COMPONENT devel)
+  endif(PkgConfig_FOUND)
 endif(NOT SKBUILD)
